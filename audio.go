@@ -30,3 +30,6 @@ func readAudio(t int, dst []int16) int {
 func readPeak(t int) uint  { return uint(C.audio_peak(C.int(t))) }
 func dropped(t int) uint   { return uint(C.audio_dropped(C.int(t))) }
 func underruns(t int) uint { return uint(C.audio_underruns(C.int(t))) }
+
+func trackRate(t int) int     { return int(C.audio_rate(C.int(t))) }
+func trackChannels(t int) int { return int(C.audio_channels(C.int(t))) }

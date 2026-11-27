@@ -64,13 +64,6 @@ func run() (ret error) {
 			}
 		}
 	}()
-	for i, n := range names {
-		w, e := openWav(filepath.Join(*dir, n))
-		if e != nil {
-			return e
-		}
-		files[i] = w
-	}
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(sig)
@@ -83,6 +76,13 @@ func run() (ret error) {
 			stopAudio()
 		}
 	}()
+	for i, n := range names {
+		w, e := openWavFormat(filepath.Join(*dir, n), trackRate(i), trackChannels(i))
+		if e != nil {
+			return e
+		}
+		files[i] = w
+	}
 	buf := make([]int16, 8192*2)
 	drain := func() error {
 		for i, w := range files {
@@ -91,7 +91,14 @@ func run() (ret error) {
 				if n == 0 {
 					break
 				}
-				if e := w.write(buf[:n*2]); e != nil {
+				samples := buf[:n*2]
+				if trackChannels(i) == 1 {
+					for j := 0; j < n; j++ {
+						buf[j] = buf[j*2]
+					}
+					samples = buf[:n]
+				}
+				if e := w.write(samples); e != nil {
 					return e
 				}
 			}

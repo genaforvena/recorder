@@ -1,17 +1,10 @@
-# recorder
+# recorder v2
+Go 1.20 + Apple clang, no external dependencies. Build on Intel macOS:
 
-A dependency-free Go + cgo recorder for Intel macOS. Targets High Sierra (Go 1.20 and an installed Apple clang/SDK). Native CoreAudio build and device operation have not been tested on macOS.
+    CGO_ENABLED=1 go build -o recorder .
+    ./recorder -list
+    ./recorder -a 'Built-in Microphone' -b 'Bose Revolve SoundLink' -out 'Built-in Output'
 
-```sh
-CGO_ENABLED=1 go build -o recorder .
-./recorder -list
-./recorder
-# Example: substitute the actual device name from -list
-./recorder -b 'Bose SoundLink Revolve' -gain-a 0.5 -gain-b 0.35
-```
+Select a device by exact name or UID printed by -list. Names are filtered by input/output direction; ambiguous matches fail. Inputs support one or two channels at their reported nominal rates, captured as signed 16-bit PCM. Output remains 44.1 kHz stereo (use Built-in Output). The monitor uses streaming linear interpolation, a roughly 40 ms initial/rebuffer target, and fixed gains. Each take contains mic.wav and line.wav at their respective capture rates/channel counts and mix.wav at 44.1 kHz stereo. Ctrl+C finalises WAVs. Use wired headphones at low volume.
 
-Use wired headphones at low volume, with Built-in Output selected; avoid speaker feedback. Ctrl+C stops and finalises three 44.1 kHz 16-bit stereo WAVs in a fresh take directory. `mic.wav` and `line.wav` retain the stereo PCM delivered by their respective queues; `mix.wav` contains the duplicated-mono digital mix queued for playback, before hardware volume. Gain flags affect the mix only. Device list includes output and virtual devices; not all are valid inputs. Bluetooth may reject the requested stereo format, or perform conversion; check actual device support. Built-in Input is a line-level input, not a headset microphone input.
-
-The C callbacks use bounded single-producer/single-consumer rings, with disk writes in Go. Independent clocks are not aligned or resampled by this application; start offsets, drift, underruns and dropped frames are possible. The monitor may acquire additional delay as its buffer fills. The mix includes startup silence and potentially queued but unplayed samples at stop. A full ring drops new frames; recording-drop counts are printed at exit. No live gain controls or Android network source yet. WAV sizes are capped by the RIFF 32-bit length. Ctrl+C is required for orderly file finalisation.
-
-Portable WAV test: `go test wav.go wav_test.go`.
+No adaptive clock drift correction, sample-accurate alignment, Android transport or high-quality anti-aliasing for downsampling yet. Bluetooth adds latency and may reject a format even when it reports that format. Monitor underrun counts include initial buffering; disk rings report recording drops. Mix is PCM queued for playback, before hardware volume; it can contain queued but unplayed samples at stop. Native macOS compilation and operation are unverified. Portable WAV tests: go test wav.go wav_test.go.

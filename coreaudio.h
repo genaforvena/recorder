@@ -8,4 +8,6 @@ unsigned audio_read(int track, int16_t *dst, unsigned frames);
 unsigned audio_peak(int track);
 unsigned audio_dropped(int track);
 unsigned audio_underruns(int track);
+unsigned audio_rate(int track);
+unsigned audio_channels(int track);
 #endif

@@ -8,17 +8,21 @@ import (
 )
 
 type wav struct {
-	f     *os.File
-	bytes uint32
-	buf   []byte
+	f              *os.File
+	bytes          uint32
+	rate, channels int
+	buf            []byte
 }
 
 func openWav(path string) (*wav, error) {
+	return openWavFormat(path, 44100, 2)
+}
+func openWavFormat(path string, rate, channels int) (*wav, error) {
 	f, e := os.Create(path)
 	if e != nil {
 		return nil, e
 	}
-	w := &wav{f: f, buf: make([]byte, 8192*4)}
+	w := &wav{f: f, rate: rate, channels: channels, buf: make([]byte, 8192*4)}
 	if e = w.header(); e != nil {
 		f.Close()
 		return nil, e
@@ -32,10 +36,10 @@ func (w *wav) header() error {
 	copy(h[8:], "WAVEfmt ")
 	binary.LittleEndian.PutUint32(h[16:], 16)
 	binary.LittleEndian.PutUint16(h[20:], 1)
-	binary.LittleEndian.PutUint16(h[22:], 2)
-	binary.LittleEndian.PutUint32(h[24:], 44100)
-	binary.LittleEndian.PutUint32(h[28:], 176400)
-	binary.LittleEndian.PutUint16(h[32:], 4)
+	binary.LittleEndian.PutUint16(h[22:], uint16(w.channels))
+	binary.LittleEndian.PutUint32(h[24:], uint32(w.rate))
+	binary.LittleEndian.PutUint32(h[28:], uint32(w.rate*w.channels*2))
+	binary.LittleEndian.PutUint16(h[32:], uint16(w.channels*2))
 	binary.LittleEndian.PutUint16(h[34:], 16)
 	copy(h[36:], "data")
 	binary.LittleEndian.PutUint32(h[40:], w.bytes)
